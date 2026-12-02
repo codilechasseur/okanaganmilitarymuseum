@@ -377,7 +377,7 @@ export class RecordSetting extends Setting {
 export class ArraySetting extends Setting {
     constructor(schema, value, hasCustomValue = true) {
         super(schema, hasCustomValue);
-        this.items = ko.observableArray(value.map(item => createSettingFromSchema(schema.itemSchema, item, hasCustomValue)));
+        this.items = ko.observableArray((value ?? []).map(item => createSettingFromSchema(schema.itemSchema, item, hasCustomValue)));
         this.value = ko.pureComputed({
             read: () => {
                 return this.items().map(item => item.value());
@@ -434,7 +434,7 @@ export function createSettingFromSchema(schema, value, hasCustomValue = true) {
         return new RecordSetting(schema, value, hasCustomValue);
     }
     else if (schema instanceof ArraySchema) {
-        if (!Array.isArray(value)) {
+        if ((value !== null) && !Array.isArray(value)) {
             throw new Error(`Expected array for ArraySchema, got ${typeof value}`);
         }
         return new ArraySetting(schema, value, hasCustomValue);

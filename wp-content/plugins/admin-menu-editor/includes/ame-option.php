@@ -12,6 +12,7 @@ use YahnisElsts\AdminMenuEditor\Collections\IterableOps;
  * though this version is designed to support PHP 5.6 and does not require PHP 7.0+.
  *
  * @template T
+ * @implements IterableOps<T>
  */
 abstract class Option implements \IteratorAggregate, IterableOps {
 	/**
@@ -69,15 +70,11 @@ abstract class Option implements \IteratorAggregate, IterableOps {
 	abstract public function flatMap($callback): Option;
 
 	/**
-	 * Apply the given function to the option's value, if it's not empty.
-	 *
-	 * This is called "each" and not "forEach" because "foreach" is a keyword,
-	 * which means it can't be used as a function name before PHP 7.0.
+	 * @inheritDoc
 	 *
 	 * @param callable(T):void $callable
-	 * @return $this The same option instance.
 	 */
-	abstract public function each($callable);
+	abstract public function each(callable $callable);
 
 	/**
 	 * Check if the option contains the specified value.
@@ -86,6 +83,17 @@ abstract class Option implements \IteratorAggregate, IterableOps {
 	 * @return boolean
 	 */
 	abstract public function contains($value);
+
+
+	/**
+	 * Returns true if this option is nonempty *and* the predicate returns true when applied to the option's value.
+	 *
+	 * @param callable(T):bool $predicate
+	 * @return bool
+	 */
+	public function exists(callable $predicate): bool {
+		return $this->map($predicate)->getOrElse(false);
+	}
 
 	/**
 	 * Get the array stored in the option as an ArrayWrapper.
@@ -180,7 +188,7 @@ final class Some extends Option {
 		return $callback($this->value);
 	}
 
-	public function each($callable) {
+	public function each(callable $callable) {
 		$callable($this->value);
 		return $this;
 	}
@@ -257,7 +265,7 @@ final class None extends Option {
 		return $this;
 	}
 
-	public function each($callable) {
+	public function each(callable $callable) {
 		//Intentionally does nothing.
 		return $this;
 	}

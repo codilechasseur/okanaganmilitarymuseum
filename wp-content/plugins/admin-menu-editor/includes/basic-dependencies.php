@@ -44,10 +44,14 @@ $wsAmeFreeAutoloader = new YahnisElsts\AdminMenuEditor\AmeAutoloader([
 	'YahnisElsts\\WpDependencyWrapper\\v1\\'       => AME_ROOT_DIR . '/includes/wp-dependency-wrapper',
 	//AJAX wrapper
 	'YahnisElsts\\AjaxActionWrapper\\v2\\'         => AME_ROOT_DIR . '/includes/ajax-wrapper-v2/src',
+	//Admin dashboard base classes
+	'YahnisElsts\\AdminMenuEditor\\Dashboard\\'    => AME_ROOT_DIR . '/includes/Dashboard',
 	//General utilities
 	'YahnisElsts\\AdminMenuEditor\\Utils\\'        => AME_ROOT_DIR . '/includes/utils',
 	//Wire DSL
-	'YahnisElsts\\AdminMenuEditor\\WireDSL\\'       => AME_ROOT_DIR . '/shared-dsl/server',
+	'YahnisElsts\\AdminMenuEditor\\WireDSL\\'      => AME_ROOT_DIR . '/shared-dsl/server',
+	//Tweaks module
+	'YahnisElsts\\AdminMenuEditor\\Tweaks\\Core\\' => AME_ROOT_DIR . '/modules/tweaks/Core',
 ]);
 $wsAmeFreeAutoloader->register();
 require_once $thisDirectory . '/../customizables/constants.php';
