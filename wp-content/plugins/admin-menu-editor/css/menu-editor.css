@@ -495,6 +495,7 @@ body.rtl .ws_container {
 .ame-is-wp53-plus #ws_menu_editor .ws_editbox input[type=text],
 .ame-is-wp53-plus #ws_menu_editor .ws_editbox select {
   height: 28px;
+  min-height: 28px;
   margin-top: 2px;
 }
 
@@ -1054,6 +1055,7 @@ button.ws_select_icon .ws_icon_image.dashicons.dashicons {
   max-height: 300px;
   margin-left: 0;
   margin-right: 0;
+  background-image: none;
 }
 
 #ws_embedded_page_selector input {
@@ -2182,6 +2184,10 @@ span.description {
   border-bottom: 1px solid #c3c4c7;
   margin-bottom: 10px;
   margin-top: 0;
+}
+
+.ws-ame-nav-tab-list a.nav-tab {
+  transition-property: background, color;
 }
 
 /* Spacing between the page heading and the tab list.

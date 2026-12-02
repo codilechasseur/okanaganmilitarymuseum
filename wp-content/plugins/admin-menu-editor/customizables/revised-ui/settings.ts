@@ -516,10 +516,10 @@ export class ArraySetting extends Setting<unknown[]> implements IterableBinding<
 	public readonly items: KnockoutObservableArray<Setting>;
 	readonly validationError: KnockoutObservable<ParseError | null>;
 
-	constructor(schema: ArraySchema<unknown>, value: unknown[], hasCustomValue: boolean = true) {
+	constructor(schema: ArraySchema<unknown>, value: unknown[] | null, hasCustomValue: boolean = true) {
 		super(schema, hasCustomValue);
 
-		this.items = ko.observableArray(value.map(
+		this.items = ko.observableArray((value ?? []).map(
 			item => createSettingFromSchema(schema.itemSchema, item, hasCustomValue)
 		));
 
@@ -598,7 +598,7 @@ export function createSettingFromSchema(
 		}
 		return new RecordSetting(schema, value, hasCustomValue);
 	} else if (schema instanceof ArraySchema) {
-		if (!Array.isArray(value)) {
+		if ((value !== null) && !Array.isArray(value)) {
 			throw new Error(`Expected array for ArraySchema, got ${typeof value}`);
 		}
 		return new ArraySetting(schema, value, hasCustomValue);

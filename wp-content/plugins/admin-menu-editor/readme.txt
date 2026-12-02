@@ -5,7 +5,7 @@ Tags: admin, dashboard, menu, security, wpmu
 License: GPLv3
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.15.2
+Stable tag: 1.15.3
 
 Lets you edit the WordPress admin menu. You can re-order, hide or rename menus, add custom menus and more. 
 
@@ -83,6 +83,13 @@ Plugins installed in the `mu-plugins` directory are treated as "always on", so y
 3. Re-ordering menu items via drag and drop
 
 == Changelog ==
+
+= 1.15.3 =
+* Fixed a visual bug where, in some configurations, the settings page tabs briefly had a darker, thicker bottom border while the page was loading.
+* Fixed select/dropdown fields in menu item properties being larger than other inputs in WP 7.1.x.
+* Fixed a Multisite bug where, if regular admins were allowed to access AME, a user who was an admin on one site would be able to retrieve titles of private/draft posts on another site if they knew the post IDs, even if they were not a member of the other site. Props to [kta1kri](https://github.com/kta1kri) for reporting this.
+* Various internal changes to how settings tabs are implemented.
+* Tested up to WP 7.1.4.
 
 = 1.15.2 =
 * Fixed a conflict with Flatsome 3.20.8 where Flatsome UX Builder would get stuck on the "Loading UX Builder" screen if the "Content Permissions" module was enabled.
