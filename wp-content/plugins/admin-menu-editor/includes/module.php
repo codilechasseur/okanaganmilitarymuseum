@@ -1,5 +1,11 @@
 <?php
 
+use YahnisElsts\AdminMenuEditor\Dashboard\AdminPageTab;
+use YahnisElsts\AdminMenuEditor\Dashboard\LegacyTab;
+use YahnisElsts\AdminMenuEditor\Dashboard\PageActions\ActionApp;
+use YahnisElsts\AdminMenuEditor\Dashboard\PageActions\SettingsUpdateAction;
+use YahnisElsts\AdminMenuEditor\Options\Option;
+use YahnisElsts\AdminMenuEditor\Utils\LazyValue;
 use YahnisElsts\WpDependencyWrapper\v1\ScriptDependency;
 
 abstract class ameModule {
@@ -44,21 +50,15 @@ abstract class ameModule {
 		add_action('admin_menu_editor-register_scripts', array($this, 'registerScripts'));
 		add_filter('admin_menu_editor-base_scripts', array($this, 'addBaseScripts'));
 
-		//Register the module tab.
-		if ( ($this->tabSlug !== '') && is_string($this->tabSlug) ) {
-			add_action('admin_menu_editor-tabs', array($this, 'addTab'), $this->tabOrder);
-			add_action('admin_menu_editor-section-' . $this->tabSlug, array($this, 'displaySettingsPage'));
+		//Register the module tab(s).
+		add_action('admin_menu_editor-register_tabs', [$this, 'registerTabs']);
 
-			add_action('admin_menu_editor-enqueue_scripts-' . $this->tabSlug, array($this, 'enqueueTabScripts'));
-			add_action('admin_menu_editor-enqueue_styles-' . $this->tabSlug, array($this, 'enqueueTabStyles'));
-
-			//Optionally, handle settings form submission.
-			if ( $this->settingsFormAction !== '' ) {
-				add_action(
-					'admin_menu_editor-page_action-' . $this->settingsFormAction,
-					array($this, '_processAction')
-				);
-			}
+		//Optionally, handle settings form submission.
+		if ( $this->settingsFormAction !== '' ) {
+			add_action(
+				'admin_menu_editor-page_action-' . $this->settingsFormAction,
+				array($this, '_processAction')
+			);
 		}
 	}
 
@@ -72,10 +72,92 @@ abstract class ameModule {
 		return true;
 	}
 
+	//region Tabs
+
+	/**
+	 * @param $tabs
+	 * @return array
+	 * @deprecated
+	 */
 	public function addTab($tabs) {
 		$tabs[$this->tabSlug] = !empty($this->tabTitle) ? $this->tabTitle : $this->tabSlug;
 		return $tabs;
 	}
+
+	/**
+	 * @param WPMenuEditor $menuEditor
+	 * @internal
+	 */
+	public function registerTabs(WPMenuEditor $menuEditor) {
+		foreach ($this->getTabs() as $tab) {
+			$menuEditor->register_tab($tab);
+		}
+	}
+
+	/**
+	 * @var AdminPageTab[]|null
+	 */
+	protected ?array $moduleTabs = null;
+
+	/**
+	 * @return AdminPageTab[]
+	 */
+	public function getTabs(): array {
+		if ( $this->moduleTabs === null ) {
+			$this->moduleTabs = $this->createTabs();
+		}
+		return $this->moduleTabs;
+	}
+
+	/**
+	 * @return AdminPageTab[] List of tabs to register for this module.
+	 */
+	protected function createTabs(): array {
+		//Modules that want tabs should override this method.
+		$tabs = [];
+
+		if ( ($this->tabSlug !== '') && is_string($this->tabSlug) ) {
+			$tabs[] = new LegacyTab(
+				$this->tabSlug,
+				!empty($this->tabTitle) ? $this->tabTitle : $this->tabSlug,
+				$this->menuEditor,
+				$this->tabOrder,
+				[$this, 'displaySettingsPage'],
+				[$this, 'enqueueTabScripts'],
+				[$this, 'enqueueTabStyles']
+			);
+		}
+
+		return $tabs;
+	}
+
+	/**
+	 * @return Option<AdminPageTab>
+	 */
+	public function getFirstTab(): Option {
+		$tabs = $this->getTabs();
+		if ( !empty($tabs) ) {
+			$firstTab = reset($tabs);
+			return Option::some($firstTab);
+		}
+		return Option::none();
+	}
+
+	public function getTabUrl($queryParameters = array()): string {
+		if ( !empty($this->tabSlug) ) {
+			$firstTabSlug = $this->tabSlug;
+		} else {
+			$firstTabSlug = $this->getFirstTab()->map(fn(AdminPageTab $tab) => $tab->getSlug())->getOrElse('');
+		}
+
+		$queryParameters = array_merge(
+			array('sub_section' => $firstTabSlug),
+			$queryParameters
+		);
+		return $this->menuEditor->get_plugin_page_url($queryParameters);
+	}
+
+	//endregion
 
 	public function displaySettingsPage() {
 		$this->menuEditor->display_settings_page_header($this->getWrapClasses());
@@ -89,14 +171,6 @@ abstract class ameModule {
 		}
 
 		$this->menuEditor->display_settings_page_footer();
-	}
-
-	public function getTabUrl($queryParameters = array()) {
-		$queryParameters = array_merge(
-			array('sub_section' => $this->tabSlug),
-			$queryParameters
-		);
-		return $this->menuEditor->get_plugin_page_url($queryParameters);
 	}
 
 	protected function outputMainTemplate() {
@@ -197,8 +271,19 @@ abstract class ameModule {
 		return $this->moduleId;
 	}
 
+	public function getModuleDir(): string {
+		return $this->moduleDir;
+	}
+
 	public function getTabTitle() {
-		return $this->tabTitle;
+		if ( !empty($this->tabTitle) ) {
+			return $this->tabTitle;
+		}
+		$firstTab = $this->getFirstTab()->getOrElse(null);
+		if ( $firstTab !== null ) {
+			return $firstTab->getTitle();
+		}
+		return '';
 	}
 
 	protected function enqueueLocalScript($handle, $relativePath, $dependencies = [], $inFooter = false) {
@@ -216,7 +301,12 @@ abstract class ameModule {
 		wp_register_style($handle, $styleUrl, $dependencies, $version, $media);
 	}
 
-	public function registerLocalScript($handle, $relativePath, $dependencies = [], $inFooter = false): ScriptDependency {
+	public function registerLocalScript(
+		$handle,
+		$relativePath,
+		$dependencies = [],
+		$inFooter = false
+	): ScriptDependency {
 		$dependency = $this->createScriptDependency($relativePath, $handle);
 		if ( $inFooter ) {
 			$dependency->setInFooter();
@@ -247,7 +337,7 @@ abstract class ameModule {
 	 * @param string $relativePath
 	 * @return string[] Dependency URL and version, in that order.
 	 */
-	private function findModuleBrowserDependency($relativePath) {
+	public function findModuleBrowserDependency(string $relativePath): array {
 		$relativePath = ltrim($relativePath, '/');
 		$url = plugins_url($relativePath, $this->moduleDir . '/dummy.php');
 		$version = $this->getModuleFileVersion($relativePath);
@@ -267,6 +357,35 @@ abstract class ameModule {
 			}
 		}
 		return false;
+	}
+
+	protected bool $pageActionsHookAdded = false;
+	protected array $pageActionsToRegister = [];
+
+	/**
+	 * @param callable():SettingsUpdateAction $creator
+	 * @return LazyValue<SettingsUpdateAction>
+	 */
+	protected function pushSettingsUpdater(callable $creator): LazyValue {
+		$pendingAction = new LazyValue($creator);
+		$this->pageActionsToRegister[] = $pendingAction;
+
+		if ( !$this->pageActionsHookAdded ) {
+			add_action('admin_menu_editor-register_page_actions', function (ActionApp $actionApp) {
+				foreach ($this->pageActionsToRegister as $pendingAction) {
+					$action = $pendingAction->get();
+					if ( !($action instanceof SettingsUpdateAction) ) {
+						throw new LogicException('Expected a SettingsUpdateAction from the lazy value.');
+					}
+
+					$actionApp->add($action->getActionName(), $action);
+				}
+				$this->pageActionsToRegister = [];
+			});
+			$this->pageActionsHookAdded = true;
+		}
+
+		return $pendingAction;
 	}
 }
 
@@ -291,7 +410,7 @@ class ameBaseScriptDependencies implements ArrayAccess, IteratorAggregate {
 	}
 
 	/** @noinspection PhpLanguageLevelInspection */
-	#[\ReturnTypeWillChange]
+	#[ReturnTypeWillChange]
 	public function offsetGet($offset) {
 		return $this->deps[$offset] ?? null;
 	}
@@ -339,14 +458,7 @@ class ameBaseDependencyCollection implements IteratorAggregate {
 	}
 
 	public function koExtensions(): self {
-		if ( !empty($this->deps['ame-ko-extensions']) ) {
-			$this->add('ame-ko-extensions');
-			//Note: We don't need to explicitly include "ame-knockout" or "ame-free-ko-extensions" since
-			//"ame-ko-extensions" already has those as a dependencies.
-		} else {
-			//Fallback for the free version.
-			$this->add('ame-free-ko-extensions');
-		}
+		$this->add('ame-ko-extensions');
 		return $this;
 	}
 
