@@ -19,7 +19,7 @@ class KnockoutSaveForm extends GenericSettingsForm {
 	/**
 	 * Get the configuration data for the JavaScript part of the form.
 	 *
-	 * See the SaveFormConfigFromServer interface in free-ko-extensions.ts.
+	 * See the SaveFormConfigFromServer interface in ko-extensions.ts.
 	 *
 	 * @return array
 	 */

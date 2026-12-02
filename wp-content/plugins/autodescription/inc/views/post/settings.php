@@ -193,6 +193,7 @@ switch ( $instance ) :
 					<label for=autodescription_title_no_blogname>
 						<?php
 						$title_no_blogname_value = $meta['_tsf_title_no_blogname'];
+
 						if ( $is_static_front_page ) {
 							// Disable the input, and hide the previously stored value.
 							?>
@@ -282,7 +283,7 @@ switch ( $instance ) :
 			];
 
 			$_twitter_card = Data\Plugin::get_option( 'homepage_twitter_card_type' )
-						  ?: Meta\Twitter::get_generated_card_type( $generator_args );
+				?: Meta\Twitter::get_generated_card_type( $generator_args );
 		} else {
 			$_social_title       = [
 				'og' => Meta\Open_Graph::get_generated_title( $generator_args ),
@@ -441,7 +442,7 @@ switch ( $instance ) :
 		// Fetch image placeholder.
 		if ( $is_static_front_page ) {
 			$image_placeholder = Data\Plugin::get_option( 'homepage_social_image_url' )
-							  ?: Meta\Image::get_first_generated_image_url( $generator_args, 'social' );
+				?: Meta\Image::get_first_generated_image_url( $generator_args, 'social' );
 		} else {
 			$image_placeholder = Meta\Image::get_first_generated_image_url( $generator_args, 'social' );
 		}

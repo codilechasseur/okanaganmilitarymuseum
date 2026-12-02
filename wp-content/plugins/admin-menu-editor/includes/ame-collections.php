@@ -4,12 +4,30 @@ namespace YahnisElsts\AdminMenuEditor\Collections;
 
 use YahnisElsts\AdminMenuEditor\Options\Option;
 
+/**
+ * @template T
+ */
 interface IterableOps {
 	public function flatMap($callback): self;
+
+	/**
+	 * Apply the given function to the iterable's value, if it's not empty.
+	 *
+	 * This is called "each" and not "forEach" because "foreach" is a keyword,
+	 * which means it can't be used as a function name before PHP 7.0.
+	 *
+	 * @param callable(T):void $callable
+	 * @return $this The same instance.
+	 * @noinspection PhpMissingReturnTypeInspection
+	 */
+	public function each(callable $callable);
 
 	public function toArray(): array;
 }
 
+/**
+ * @implements IterableOps<mixed>
+ */
 class ArrayWrapper implements \IteratorAggregate, \Countable, IterableOps {
 	private array $array;
 
@@ -334,9 +352,15 @@ class ArrayWrapper implements \IteratorAggregate, \Countable, IterableOps {
 	public function pop() {
 		return array_pop($this->array);
 	}
+
 	//endregion
 
-
+	public function each(callable $callable): self {
+		foreach ($this->array as $value) {
+			call_user_func($callable, $value);
+		}
+		return $this;
+	}
 }
 
 function w($value): ArrayWrapper {

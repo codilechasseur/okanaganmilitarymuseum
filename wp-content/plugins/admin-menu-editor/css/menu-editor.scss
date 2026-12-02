@@ -482,6 +482,7 @@ $basicInputWp53Height: 28px;
 
 	.ame-is-wp53-plus & {
 		height: $basicInputWp53Height;
+		min-height: $basicInputWp53Height;
 		margin-top: 2px;
 	}
 }
@@ -1151,6 +1152,8 @@ button.ws_select_icon .ws_icon_image {
 
 	margin-left: 0;
 	margin-right: 0;
+
+	background-image: none;
 }
 
 #ws_embedded_page_selector input {
